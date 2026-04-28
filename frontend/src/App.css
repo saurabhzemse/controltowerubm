@@ -1,0 +1,410 @@
+/* Reset the Vite default #root styles — dashboard is full-bleed */
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ── App shell ─────────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--bg-base);
+}
+
+/* ── Top bar ─────────────────────────────────────────────── */
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-bar);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.top-bar-logo {
+  width: 20px;
+  height: 20px;
+  background: var(--red);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  flex-shrink: 0;
+}
+.top-bar-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin-right: 12px;
+}
+.top-bar-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.tab-bar {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-card2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  flex-shrink: 0;
+}
+.tab-btn {
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 0;
+  transition: color .15s;
+}
+.tab-btn.active {
+  color: var(--accent-teal);
+  border-bottom-color: var(--accent-teal);
+}
+
+/* ── Dashboard grid ──────────────────────────────────────── */
+.dashboard-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  flex: 1;
+  overflow: auto;
+}
+@media (max-width: 1200px) {
+  .dashboard-panels { grid-template-columns: 1fr; }
+}
+
+/* ── Panel ───────────────────────────────────────────────── */
+.panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.15s ease;
+}
+.panel:hover { box-shadow: var(--shadow-hover); }
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-logo {
+  width: 16px;
+  height: 16px;
+  background: var(--red);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.panel-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.panel-subtitle {
+  font-size: 10px;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+}
+.panel-filters {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+/* ── Section card ────────────────────────────────────────── */
+.section-card {
+  background: var(--bg-card2);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+/* ── KPI row ─────────────────────────────────────────────── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.kpi-card {
+  background: var(--bg-card2);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.15s ease;
+}
+.kpi-card:hover { box-shadow: var(--shadow-hover); }
+.kpi-label {
+  font-size: 10px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.kpi-value {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+.kpi-value span { font-size: 14px; font-weight: 600; }
+.kpi-delta {
+  font-size: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.kpi-delta.pos { color: var(--green); }
+.kpi-delta.neg { color: var(--red); }
+
+/* ── 2-col grid ──────────────────────────────────────────── */
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+/* ── Stat badges ─────────────────────────────────────────── */
+.big-stat {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--accent-teal);
+  line-height: 1;
+}
+.big-stat-unit { font-size: 18px; font-weight: 600; color: var(--text-secondary); }
+
+/* ── Tables ──────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; }
+th, td {
+  padding: 5px 8px;
+  font-size: 11px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+}
+th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+td { color: var(--text-primary); }
+tr:last-child td { border-bottom: none; }
+
+/* ── Progress bars ───────────────────────────────────────── */
+.progress-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* ── Inline metric rows ───────────────────────────────────── */
+.metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.metric-row:last-child { border-bottom: none; }
+.metric-key { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.metric-val { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+
+/* ── Donut helper ────────────────────────────────────────── */
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.donut-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.donut-pct  { font-size: 20px; font-weight: 800; color: var(--text-primary); line-height: 1; }
+.donut-sub  { font-size: 9px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ── Score chip ──────────────────────────────────────────── */
+.score-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--bg-card);
+  color: var(--accent-teal);
+  border: 1px solid var(--border);
+}
+.score-chip.hi  { color: var(--green);  border-color: rgba(34,197,94,.3); }
+.score-chip.mid { color: var(--accent-yellow); border-color: rgba(234,179,8,.3); }
+.score-chip.lo  { color: var(--red);    border-color: rgba(239,68,68,.3); }
+
+/* ── Target badge ────────────────────────────────────────── */
+.on-target {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(34,197,94,0.12);
+  color: var(--green);
+}
+.off-target {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(239,68,68,0.12);
+  color: var(--red);
+}
+
+/* ── Light theme overrides ────────────────────────────────── */
+/* Recharts SVG text */
+[data-theme="light"] .recharts-text,
+[data-theme="light"] .recharts-cartesian-axis-tick-value {
+  fill: var(--text-secondary) !important;
+}
+[data-theme="light"] .recharts-cartesian-grid line {
+  stroke: var(--border-light) !important;
+}
+[data-theme="light"] .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--bg-card) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+/* Table rows in light mode get a subtle hover */
+[data-theme="light"] tr:hover td { background: var(--bg-card2); }
+
+/* Section card elevated look in light */
+[data-theme="light"] .section-card {
+  box-shadow: 0 1px 3px rgba(16,12,32,0.05);
+}
+
+/* SprintRoadmap phase chips — override dark hardcoded inline backgrounds */
+/* These are applied via data-phase attribute added to SprintRoadmap cells */
+[data-theme="light"] [data-phase="build"]    { background: var(--phase-build-bg)    !important; }
+[data-theme="light"] [data-phase="scale"]    { background: var(--phase-scale-bg)    !important; }
+[data-theme="light"] [data-phase="mvp2"]     { background: var(--phase-mvp-bg)      !important; }
+[data-theme="light"] [data-phase="analysis"] { background: var(--phase-analysis-bg) !important; }
+
+/* ── Theme toggle ───────────────────────────────────────── */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+.theme-toggle:hover {
+  border-color: var(--accent-teal);
+  color: var(--text-primary);
+  background: var(--bg-card2);
+}
+.theme-toggle .toggle-track {
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  position: relative;
+  background: var(--border);
+  transition: background 0.25s;
+  flex-shrink: 0;
+}
+.theme-toggle.light-active .toggle-track {
+  background: var(--accent-teal);
+}
+.theme-toggle .toggle-thumb {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f0f0ff;
+  transition: transform 0.22s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+}
+.theme-toggle.light-active .toggle-thumb {
+  transform: translateX(14px);
+  background: #ffffff;
+}
+/* Icon inside toggle */
+.theme-toggle .toggle-icon {
+  font-size: 13px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+[data-theme="light"] .theme-toggle {
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(16,12,32,0.06);
+}
+

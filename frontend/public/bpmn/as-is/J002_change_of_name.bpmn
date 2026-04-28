@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J002" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J002_change_of_name_asis" name="Change of Name — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitForm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UploadLegalDocs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Confirmed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_LogRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyLegalDoc</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_DocValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RejectAndReturn</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AMLCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_AMLClear</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalateAML</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SupervisorApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateAllSystems</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdatePassportRecord</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_StoreDocuments</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_WriteAudit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifyCustomer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Complete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests name change"/>
+    <bpmn:userTask id="Task_SubmitForm" name="Complete statutory declaration / deed poll form"/>
+    <bpmn:userTask id="Task_UploadLegalDocs" name="Upload deed poll / marriage certificate / court order"/>
+    <bpmn:userTask id="Task_LogRequest" name="Log name change request and create case">
+      <bpmn:documentation>Manual CRM case creation. Check customer risk rating. 15-20 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_VerifyLegalDoc" name="Manually verify legal name change document">
+      <bpmn:documentation>Ops checks document authenticity — issuing authority, notarisation, expiry. 20-30 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_DocValid" name="Legal document valid?"/>
+    <bpmn:userTask id="Task_RejectAndReturn" name="Return case to customer with rejection reason"/>
+    <bpmn:userTask id="Task_AMLCheck" name="Run AML / sanctions screening on new name">
+      <bpmn:documentation>Manual NICE Actimize query on new name. Wait for result. 10-15 min idle wait.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_AMLClear" name="AML clear?"/>
+    <bpmn:userTask id="Task_EscalateAML" name="Escalate to Compliance team — AML alert">
+      <bpmn:documentation>Compliance investigation triggered. Average 3-5 business days.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SupervisorApproval" name="Supervisor approves name change">
+      <bpmn:documentation>All name changes require L2 supervisor sign-off. 5-10 min queue time.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateAllSystems" name="Update name across T24, CRM, digital banking">
+      <bpmn:documentation>3 separate system updates. No single API. 15-20 min data entry.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdatePassportRecord" name="Schedule card/document reprint if required"/>
+    <bpmn:userTask id="Task_StoreDocuments" name="Scan and file documents in DMS">
+      <bpmn:documentation>Physical or digital storage in OpenText DMS. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_WriteAudit" name="Write compliance audit entry — name change event">
+      <bpmn:documentation>Manual Excel log update. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_NotifyCustomer" name="Send name change confirmation to customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Confirmed" name="Customer notified"/>
+    <bpmn:endEvent id="End_Complete" name="Name change recorded"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitForm"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitForm" targetRef="Task_UploadLegalDocs"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_UploadLegalDocs" targetRef="Task_LogRequest"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_LogRequest" targetRef="Task_VerifyLegalDoc"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_VerifyLegalDoc" targetRef="GW_DocValid"/>
+    <bpmn:sequenceFlow id="f6" name="No" sourceRef="GW_DocValid" targetRef="Task_RejectAndReturn"/>
+    <bpmn:sequenceFlow id="f7" name="Yes" sourceRef="GW_DocValid" targetRef="Task_AMLCheck"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_AMLCheck" targetRef="GW_AMLClear"/>
+    <bpmn:sequenceFlow id="f9" name="Alert" sourceRef="GW_AMLClear" targetRef="Task_EscalateAML"/>
+    <bpmn:sequenceFlow id="f10" name="Clear" sourceRef="GW_AMLClear" targetRef="Task_SupervisorApproval"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_SupervisorApproval" targetRef="Task_UpdateAllSystems"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_UpdateAllSystems" targetRef="Task_UpdatePassportRecord"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_UpdatePassportRecord" targetRef="Task_StoreDocuments"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_StoreDocuments" targetRef="Task_WriteAudit"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_WriteAudit" targetRef="Task_NotifyCustomer"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_NotifyCustomer" targetRef="End_Confirmed"/>
+    <bpmn:sequenceFlow id="f17" sourceRef="Task_NotifyCustomer" targetRef="End_Complete"/>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J009" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J009_account_closure_asis" name="Account Closure — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitClosureRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ConfirmOutstanding</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Confirmed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_CreateClosureCase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchAccountData</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CheckStandingOrders</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CheckLinkedProducts</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_BalanceClear</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RequestFundsTransfer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CancelLinkedServices</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_GenerateFinalStatement</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AMLExitCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CloseAccountInT24</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CancelCards</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateCRM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_WriteAudit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendConfirmation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Complete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests account closure"/>
+    <bpmn:userTask id="Task_SubmitClosureRequest" name="Submit closure request via portal or branch"/>
+    <bpmn:userTask id="Task_ConfirmOutstanding" name="Customer confirms settlement of outstanding amount"/>
+    <bpmn:userTask id="Task_CreateClosureCase" name="Create closure case in CRM — assign to closure team">
+      <bpmn:documentation>Manual case creation. Risk-rate check performed. 15-20 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FetchAccountData" name="Fetch full account data from T24 (balance, products, owners)">
+      <bpmn:documentation>Manual T24 account inquiry — complex multi-product accounts take 20 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CheckStandingOrders" name="Identify and list all standing orders / direct debits">
+      <bpmn:documentation>Manual review of payment schedule in T24. 10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CheckLinkedProducts" name="Identify all linked products — loans, cards, deposits">
+      <bpmn:documentation>Cross-reference across product systems. 15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_BalanceClear" name="Outstanding balance / linked products cleared?"/>
+    <bpmn:userTask id="Task_RequestFundsTransfer" name="Arrange transfer of remaining balance to customer">
+      <bpmn:documentation>Ops initiates FAST/SWIFT transfer manually. Customer confirms destination account.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CancelLinkedServices" name="Cancel all linked standing orders and direct debits"/>
+    <bpmn:userTask id="Task_GenerateFinalStatement" name="Generate final account statement in T24">
+      <bpmn:documentation>Manual T24 statement generation and PDF export. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AMLExitCheck" name="Perform exit AML check — flag any anomalies">
+      <bpmn:documentation>Required for accounts over 2 years. Actimize query. 10-15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CloseAccountInT24" name="Execute account closure in T24 core banking">
+      <bpmn:documentation>Dual-operator closure — two agents required for authorisation. 10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CancelCards" name="Cancel all debit / credit cards linked to account">
+      <bpmn:documentation>Separate card management system. Not linked to T24. 5 min per card.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateCRM" name="Update CRM status to CLOSED — archive customer record"/>
+    <bpmn:userTask id="Task_WriteAudit" name="Write account closure audit entry — regulatory requirement"/>
+    <bpmn:serviceTask id="Task_SendConfirmation" name="Send closure confirmation and final statement to customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Confirmed" name="Customer receives confirmation"/>
+    <bpmn:endEvent id="End_Complete" name="Account closure complete"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitClosureRequest"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitClosureRequest" targetRef="Task_CreateClosureCase"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_CreateClosureCase" targetRef="Task_FetchAccountData"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_FetchAccountData" targetRef="Task_CheckStandingOrders"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_CheckStandingOrders" targetRef="Task_CheckLinkedProducts"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="Task_CheckLinkedProducts" targetRef="GW_BalanceClear"/>
+    <bpmn:sequenceFlow id="f7" name="No — clear first" sourceRef="GW_BalanceClear" targetRef="Task_RequestFundsTransfer"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_RequestFundsTransfer" targetRef="Task_ConfirmOutstanding"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="Task_ConfirmOutstanding" targetRef="Task_CancelLinkedServices"/>
+    <bpmn:sequenceFlow id="f10" name="Yes — proceed" sourceRef="GW_BalanceClear" targetRef="Task_CancelLinkedServices"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_CancelLinkedServices" targetRef="Task_GenerateFinalStatement"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_GenerateFinalStatement" targetRef="Task_AMLExitCheck"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_AMLExitCheck" targetRef="Task_CloseAccountInT24"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_CloseAccountInT24" targetRef="Task_CancelCards"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_CancelCards" targetRef="Task_UpdateCRM"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_UpdateCRM" targetRef="Task_WriteAudit"/>
+    <bpmn:sequenceFlow id="f17" sourceRef="Task_WriteAudit" targetRef="Task_SendConfirmation"/>
+    <bpmn:sequenceFlow id="f18" sourceRef="Task_SendConfirmation" targetRef="End_Confirmed"/>
+    <bpmn:sequenceFlow id="f19" sourceRef="Task_SendConfirmation" targetRef="End_Complete"/>
+  </bpmn:process>
+</bpmn:definitions>

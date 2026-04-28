@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J031" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J031_beneficiary_add_asis" name="Beneficiary Add — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitBeneficiary</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuthoriseViaOTP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Added</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_ReceiveRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchCustomerProfile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ValidateBeneficiaryBank</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_BankValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RejectUnknownBank</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_DuplicateBeneficiaryCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FraudPatternCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_FraudRisk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalateFraud</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AddBeneficiaryInSystem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SetCoolingOffPeriod</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditEntry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendOTP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Complete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests beneficiary addition"/>
+    <bpmn:userTask id="Task_SubmitBeneficiary" name="Enter beneficiary name, bank, account number, currency"/>
+    <bpmn:userTask id="Task_AuthoriseViaOTP" name="Authorise beneficiary add via OTP / biometric"/>
+    <bpmn:userTask id="Task_ReceiveRequest" name="Receive and queue beneficiary add request">
+      <bpmn:documentation>Ops picks up high-risk requests for manual review. 10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FetchCustomerProfile" name="Fetch customer risk profile and existing beneficiary list">
+      <bpmn:documentation>T24 + CRM lookup. Check customer risk tier. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ValidateBeneficiaryBank" name="Validate beneficiary bank BIC / IBAN via SWIFT BIC directory">
+      <bpmn:documentation>Manual SWIFT directory lookup. 5-10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_BankValid" name="Bank and account valid?"/>
+    <bpmn:userTask id="Task_RejectUnknownBank" name="Reject beneficiary — unknown routing code"/>
+    <bpmn:userTask id="Task_DuplicateBeneficiaryCheck" name="Check for duplicate beneficiary in customer's payee list">
+      <bpmn:documentation>Manual CRM dedup. 3-5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FraudPatternCheck" name="Check beneficiary account against fraud watch list">
+      <bpmn:documentation>Manual Actimize fraud platform lookup. 5-10 min wait.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_FraudRisk" name="Fraud risk acceptable?"/>
+    <bpmn:userTask id="Task_EscalateFraud" name="Escalate to Fraud team — hold beneficiary add">
+      <bpmn:documentation>Potential mule account. Fraud investigation. 1-2 days.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AddBeneficiaryInSystem" name="Add beneficiary to customer's payee list in digital banking">
+      <bpmn:documentation>Manual update in digital banking back-office. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SetCoolingOffPeriod" name="Apply 12-hour cooling-off period before first payment allowed"/>
+    <bpmn:userTask id="Task_AuditEntry" name="Record beneficiary addition in compliance audit log"/>
+    <bpmn:serviceTask id="Task_SendOTP" name="Send OTP confirmation to customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Added" name="Beneficiary activated by customer"/>
+    <bpmn:endEvent id="End_Complete" name="Beneficiary add complete"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitBeneficiary"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitBeneficiary" targetRef="Task_ReceiveRequest"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_ReceiveRequest" targetRef="Task_FetchCustomerProfile"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_FetchCustomerProfile" targetRef="Task_ValidateBeneficiaryBank"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_ValidateBeneficiaryBank" targetRef="GW_BankValid"/>
+    <bpmn:sequenceFlow id="f6" name="No" sourceRef="GW_BankValid" targetRef="Task_RejectUnknownBank"/>
+    <bpmn:sequenceFlow id="f7" name="Yes" sourceRef="GW_BankValid" targetRef="Task_DuplicateBeneficiaryCheck"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_DuplicateBeneficiaryCheck" targetRef="Task_FraudPatternCheck"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="Task_FraudPatternCheck" targetRef="GW_FraudRisk"/>
+    <bpmn:sequenceFlow id="f10" name="High risk" sourceRef="GW_FraudRisk" targetRef="Task_EscalateFraud"/>
+    <bpmn:sequenceFlow id="f11" name="Clear" sourceRef="GW_FraudRisk" targetRef="Task_AddBeneficiaryInSystem"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_AddBeneficiaryInSystem" targetRef="Task_SetCoolingOffPeriod"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_SetCoolingOffPeriod" targetRef="Task_AuditEntry"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_AuditEntry" targetRef="Task_SendOTP"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_SendOTP" targetRef="Task_AuthoriseViaOTP"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_AuthoriseViaOTP" targetRef="End_Added"/>
+    <bpmn:sequenceFlow id="f17" sourceRef="Task_SendOTP" targetRef="End_Complete"/>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J003" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J003_change_of_id_asis" name="Change of ID Document — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitNewID</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Confirmed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_CreateCase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchCustomerRecord</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyIDAuthenticity</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_IDValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RejectCase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NRICLookup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_NRICMatch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalateNoMatch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SanctionsCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateIDInSystem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_StoreIDScan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditEntry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Notify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Complete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer submits new ID document"/>
+    <bpmn:userTask id="Task_SubmitNewID" name="Upload new NRIC / passport / FIN">
+      <bpmn:documentation>Front-end form submission. Customer uploads photo of new ID.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CreateCase" name="Create case in CRM and assign to ID team">
+      <bpmn:documentation>Manual triage from email queue. 10-15 min per case.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FetchCustomerRecord" name="Pull customer file from T24 and CRM">
+      <bpmn:documentation>Dual lookup — T24 and CRM not integrated. 5-8 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_VerifyIDAuthenticity" name="Visual inspection of ID document for fraud indicators">
+      <bpmn:documentation>Trained ops staff check holograms, microprint, expiry. 15-20 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_IDValid" name="ID document authentic?"/>
+    <bpmn:userTask id="Task_RejectCase" name="Reject with reason — contact customer"/>
+    <bpmn:userTask id="Task_NRICLookup" name="Look up NRIC/FIN against ICA national registry">
+      <bpmn:documentation>Manual web portal query to ICA. Takes 5 min + wait time.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_NRICMatch" name="Registry match confirmed?"/>
+    <bpmn:userTask id="Task_EscalateNoMatch" name="Escalate to compliance — identity mismatch">
+      <bpmn:documentation>Potential fraud flag. Compliance team investigates. 1-3 days.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SanctionsCheck" name="Run sanctions / PEP check on identity">
+      <bpmn:documentation>Manual Actimize query. 10-15 min wait.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateIDInSystem" name="Update ID number across T24, CRM, KYC system">
+      <bpmn:documentation>Three separate system updates, no integration. 15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_StoreIDScan" name="Store scanned ID in DMS with expiry metadata">
+      <bpmn:documentation>OpenText upload, manual index entry. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AuditEntry" name="Record ID change in compliance audit log"/>
+    <bpmn:serviceTask id="Task_Notify" name="Notify customer of successful ID update">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Confirmed" name="Customer notified"/>
+    <bpmn:endEvent id="End_Complete" name="ID update recorded"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitNewID"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitNewID" targetRef="Task_CreateCase"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_CreateCase" targetRef="Task_FetchCustomerRecord"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_FetchCustomerRecord" targetRef="Task_VerifyIDAuthenticity"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_VerifyIDAuthenticity" targetRef="GW_IDValid"/>
+    <bpmn:sequenceFlow id="f6" name="No" sourceRef="GW_IDValid" targetRef="Task_RejectCase"/>
+    <bpmn:sequenceFlow id="f7" name="Yes" sourceRef="GW_IDValid" targetRef="Task_NRICLookup"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_NRICLookup" targetRef="GW_NRICMatch"/>
+    <bpmn:sequenceFlow id="f9" name="No match" sourceRef="GW_NRICMatch" targetRef="Task_EscalateNoMatch"/>
+    <bpmn:sequenceFlow id="f10" name="Confirmed" sourceRef="GW_NRICMatch" targetRef="Task_SanctionsCheck"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_SanctionsCheck" targetRef="Task_UpdateIDInSystem"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_UpdateIDInSystem" targetRef="Task_StoreIDScan"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_StoreIDScan" targetRef="Task_AuditEntry"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_AuditEntry" targetRef="Task_Notify"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_Notify" targetRef="End_Confirmed"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_Notify" targetRef="End_Complete"/>
+  </bpmn:process>
+</bpmn:definitions>

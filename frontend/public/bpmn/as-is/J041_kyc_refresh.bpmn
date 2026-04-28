@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J041" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J041_kyc_refresh_asis" name="KYC Refresh — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReceiveKYCNotice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitDocuments</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SignDeclaration</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_CustomerDone</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Compliance" name="Compliance Team">
+        <bpmn:flowNodeRef>Task_IdentifyDueRenewal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchCustomerProfile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AssessRiskTier</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendOutreachLetter</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ReceiveSubmission</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyIDDocuments</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_DocOK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ChaseCustomer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AMLScreening</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_AMLResult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalateAML</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PEPSanctionCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_PEPResult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalatePEP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AdverseMediaSearch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateKYCRecord</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_StoreDocuments</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SetNextReviewDate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditEntry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifyCompletion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_KYCComplete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="KYC renewal due date reached"/>
+    <bpmn:userTask id="Task_ReceiveKYCNotice" name="Customer receives KYC refresh notice"/>
+    <bpmn:userTask id="Task_SubmitDocuments" name="Submit updated ID, income proof, source of funds declaration"/>
+    <bpmn:userTask id="Task_SignDeclaration" name="Sign digital KYC declaration form (e-signature)"/>
+    <bpmn:userTask id="Task_IdentifyDueRenewal" name="Run report to identify customers with KYC due for renewal">
+      <bpmn:documentation>Manual Excel/report extraction from compliance system. Weekly batch. 30-60 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FetchCustomerProfile" name="Fetch full customer profile — T24, CRM, existing KYC file">
+      <bpmn:documentation>Manual pull from 3 systems. No integrated view. 10-15 min per customer.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AssessRiskTier" name="Manually assign customer to risk tier — Low / Medium / High / PEP">
+      <bpmn:documentation>Rule-based assessment performed manually against policy. 15-20 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SendOutreachLetter" name="Send KYC renewal outreach — letter / email / SMS">
+      <bpmn:documentation>Manual preparation and sending of renewal notice template. 5-10 min per customer.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ReceiveSubmission" name="Receive and log customer document submission">
+      <bpmn:documentation>From email, post, or branch. Triage and assign to KYC officer. 15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_VerifyIDDocuments" name="Manually verify all submitted KYC documents">
+      <bpmn:documentation>AI-OCR system partially used for basic checks — but analyst reviews output. 20-30 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_DocOK" name="Documents complete and valid?"/>
+    <bpmn:userTask id="Task_ChaseCustomer" name="Chase customer for missing/expired documents">
+      <bpmn:documentation>Email/phone follow-up. Average 2-3 chase cycles per case.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AMLScreening" name="Submit customer to AML batch screening — new name/address">
+      <bpmn:documentation>Actimize batch job — but analyst monitors and reviews hits. 30-60 min wait + 15 min review.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_AMLResult" name="AML — any hits?"/>
+    <bpmn:userTask id="Task_EscalateAML" name="Escalate AML alert to MLRO — case investigation">
+      <bpmn:documentation>MLRO investigation. 3-10 business days. Possible account restriction.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_PEPSanctionCheck" name="Run PEP and sanctions screening — global watchlists">
+      <bpmn:documentation>Manual Actimize PEP/sanction query. 15-20 min including review.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_PEPResult" name="PEP / Sanctions — flagged?"/>
+    <bpmn:userTask id="Task_EscalatePEP" name="Escalate PEP/sanction hit — enhanced due diligence required"/>
+    <bpmn:userTask id="Task_AdverseMediaSearch" name="Manual adverse media search — Google, press, regulatory databases">
+      <bpmn:documentation>Only for High risk / PEP customers. 30-60 min research. No automated tool.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateKYCRecord" name="Update KYC record in compliance system — all findings">
+      <bpmn:documentation>Manual data entry across compliance system + T24. 15-20 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_StoreDocuments" name="Archive all KYC documents in DMS with metadata and expiry">
+      <bpmn:documentation>OpenText DMS manual upload and indexing. 10 min per customer.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SetNextReviewDate" name="Calculate and set next KYC review date in compliance system">
+      <bpmn:documentation>Based on risk tier — Low: 3yr, Med: 2yr, High: 1yr, PEP: 6mo. Manual entry.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AuditEntry" name="Write full KYC audit trail — all findings, decisions, approvers"/>
+    <bpmn:serviceTask id="Task_NotifyCompletion" name="Notify customer — KYC refresh complete, account standing confirmed">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_CustomerDone" name="Customer declaration signed"/>
+    <bpmn:endEvent id="End_KYCComplete" name="KYC refresh complete — record updated"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_IdentifyDueRenewal"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_IdentifyDueRenewal" targetRef="Task_FetchCustomerProfile"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_FetchCustomerProfile" targetRef="Task_AssessRiskTier"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_AssessRiskTier" targetRef="Task_SendOutreachLetter"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_SendOutreachLetter" targetRef="Task_ReceiveKYCNotice"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="Task_ReceiveKYCNotice" targetRef="Task_SubmitDocuments"/>
+    <bpmn:sequenceFlow id="f7" sourceRef="Task_SubmitDocuments" targetRef="Task_ReceiveSubmission"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_ReceiveSubmission" targetRef="Task_VerifyIDDocuments"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="Task_VerifyIDDocuments" targetRef="GW_DocOK"/>
+    <bpmn:sequenceFlow id="f10" name="No — chase" sourceRef="GW_DocOK" targetRef="Task_ChaseCustomer"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_ChaseCustomer" targetRef="Task_ReceiveSubmission"/>
+    <bpmn:sequenceFlow id="f12" name="Yes — proceed" sourceRef="GW_DocOK" targetRef="Task_AMLScreening"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_AMLScreening" targetRef="GW_AMLResult"/>
+    <bpmn:sequenceFlow id="f14" name="Hits" sourceRef="GW_AMLResult" targetRef="Task_EscalateAML"/>
+    <bpmn:sequenceFlow id="f15" name="Clear" sourceRef="GW_AMLResult" targetRef="Task_PEPSanctionCheck"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_PEPSanctionCheck" targetRef="GW_PEPResult"/>
+    <bpmn:sequenceFlow id="f17" name="Flagged" sourceRef="GW_PEPResult" targetRef="Task_EscalatePEP"/>
+    <bpmn:sequenceFlow id="f18" name="Clear" sourceRef="GW_PEPResult" targetRef="Task_AdverseMediaSearch"/>
+    <bpmn:sequenceFlow id="f19" sourceRef="Task_AdverseMediaSearch" targetRef="Task_UpdateKYCRecord"/>
+    <bpmn:sequenceFlow id="f20" sourceRef="Task_UpdateKYCRecord" targetRef="Task_StoreDocuments"/>
+    <bpmn:sequenceFlow id="f21" sourceRef="Task_StoreDocuments" targetRef="Task_SetNextReviewDate"/>
+    <bpmn:sequenceFlow id="f22" sourceRef="Task_SetNextReviewDate" targetRef="Task_SignDeclaration"/>
+    <bpmn:sequenceFlow id="f23" sourceRef="Task_SignDeclaration" targetRef="Task_AuditEntry"/>
+    <bpmn:sequenceFlow id="f24" sourceRef="Task_AuditEntry" targetRef="Task_NotifyCompletion"/>
+    <bpmn:sequenceFlow id="f25" sourceRef="Task_NotifyCompletion" targetRef="End_CustomerDone"/>
+    <bpmn:sequenceFlow id="f26" sourceRef="Task_NotifyCompletion" targetRef="End_KYCComplete"/>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,83 @@
+name: controltower
+
+services:
+  db:
+    image: postgres:15
+    container_name: controltower-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-controltower}
+      POSTGRES_USER: ${POSTGRES_USER:-controltower}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-controltower_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  python-analytics:
+    build:
+      context: ./services/python-analytics
+    container_name: controltower-python-analytics
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://controltower:controltower_pw@db:5432/controltower}
+      API_KEY_INGEST: ${API_KEY_INGEST:-change-me}
+      ANALYTICS_INTERNAL_KEY: ${ANALYTICS_INTERNAL_KEY:-change-me-internal}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  node-api:
+    build:
+      context: ./services/node-api
+    container_name: controltower-node-api
+    environment:
+      NODE_API_PORT: "8080"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-controltower}:${POSTGRES_PASSWORD:-controltower_pw}@db:5432/${POSTGRES_DB:-controltower}
+      ANALYTICS_BASE_URL: ${ANALYTICS_BASE_URL:-http://python-analytics:8000}
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      API_KEY_INGEST: ${API_KEY_INGEST:-change-me}
+      ANALYTICS_INTERNAL_KEY: ${ANALYTICS_INTERNAL_KEY:-change-me-internal}
+      EXEC_ALLOWLIST: ${EXEC_ALLOWLIST:-you@example.com}
+      CENTRAL_LT_ALLOWLIST: ${CENTRAL_LT_ALLOWLIST:-you@example.com}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      python-analytics:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  ui:
+    build:
+      context: ./frontend
+    container_name: controltower-ui
+    ports:
+      - "3000:80"
+    depends_on:
+      node-api:
+        condition: service_healthy
+    environment:
+      # Only used if your UI build reads it; safe to include.
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+
+volumes:
+  pgdata:

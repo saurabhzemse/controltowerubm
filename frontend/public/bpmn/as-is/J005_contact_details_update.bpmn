@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J005" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J005_contact_details_update_asis" name="Contact Details Update — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitChange</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_OTPVerify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_ReceiveRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchProfile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_ChangeType</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdatePhone</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateEmail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateBoth</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_DuplicateCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SyncSystems</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditEntry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendOTP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Updated</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests contact details change"/>
+    <bpmn:userTask id="Task_SubmitChange" name="Submit new phone / email details via portal"/>
+    <bpmn:userTask id="Task_OTPVerify" name="Enter OTP sent to new contact channel"/>
+    <bpmn:userTask id="Task_ReceiveRequest" name="Receive and queue contact change request">
+      <bpmn:documentation>Ops picks up from email queue or portal. 10 min handling time.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FetchProfile" name="Fetch customer 360 profile from CRM and T24">
+      <bpmn:documentation>Manual lookup across two systems. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_ChangeType" name="Change type?"/>
+    <bpmn:userTask id="Task_UpdatePhone" name="Update phone number in T24"/>
+    <bpmn:userTask id="Task_UpdateEmail" name="Update email in CRM digital banking"/>
+    <bpmn:userTask id="Task_UpdateBoth" name="Update both phone and email in all systems"/>
+    <bpmn:userTask id="Task_DuplicateCheck" name="Check new contact details not used by another customer">
+      <bpmn:documentation>Manual check to prevent duplicate records. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_SyncSystems" name="Sync contact details across T24, CRM, digital banking, statements">
+      <bpmn:documentation>4 systems require separate updates — no single API. 15-20 min total.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AuditEntry" name="Log contact change in compliance audit trail"/>
+    <bpmn:serviceTask id="Task_SendOTP" name="Send OTP to new contact channel for verification">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Done" name="Contact change confirmed"/>
+    <bpmn:endEvent id="End_Updated" name="Contact details updated"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitChange"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitChange" targetRef="Task_ReceiveRequest"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_ReceiveRequest" targetRef="Task_FetchProfile"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_FetchProfile" targetRef="Task_DuplicateCheck"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_DuplicateCheck" targetRef="GW_ChangeType"/>
+    <bpmn:sequenceFlow id="f6" name="Phone only" sourceRef="GW_ChangeType" targetRef="Task_UpdatePhone"/>
+    <bpmn:sequenceFlow id="f7" name="Email only" sourceRef="GW_ChangeType" targetRef="Task_UpdateEmail"/>
+    <bpmn:sequenceFlow id="f8" name="Both" sourceRef="GW_ChangeType" targetRef="Task_UpdateBoth"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="Task_UpdatePhone" targetRef="Task_SyncSystems"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Task_UpdateEmail" targetRef="Task_SyncSystems"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_UpdateBoth" targetRef="Task_SyncSystems"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_SyncSystems" targetRef="Task_AuditEntry"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_AuditEntry" targetRef="Task_SendOTP"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_SendOTP" targetRef="Task_OTPVerify"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_OTPVerify" targetRef="End_Done"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_SendOTP" targetRef="End_Updated"/>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J035" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J035_card_block_unblock_asis" name="Card Block / Unblock — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ContactBank</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Confirmed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_ReceiveRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyCustomerIdentity</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_RequestType</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchCardDetails</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_BlockReason</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_TempBlock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PermanentBlock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UnblockCard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_OrderReplacementCard</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateCardSystem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditEntry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendConfirmation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Complete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer reports lost/stolen card OR requests unblock"/>
+    <bpmn:userTask id="Task_ContactBank" name="Contact bank via phone / app / branch"/>
+    <bpmn:userTask id="Task_ReceiveRequest" name="Receive and verify request type — block or unblock">
+      <bpmn:documentation>Phone call or portal submission. Ops picks up. 3-5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_VerifyCustomerIdentity" name="Authenticate customer — T24 identity check">
+      <bpmn:documentation>Voice authentication or knowledge-based questions. 3-5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_RequestType" name="Block or Unblock?"/>
+    <bpmn:userTask id="Task_FetchCardDetails" name="Retrieve card details — card number, status, linked accounts">
+      <bpmn:documentation>Manual card management system lookup. 3 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_BlockReason" name="Block type — temp or permanent?"/>
+    <bpmn:userTask id="Task_TempBlock" name="Apply temporary block in card management system">
+      <bpmn:documentation>Card management system update. Reversible. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_PermanentBlock" name="Permanently block lost/stolen card — trigger replacement">
+      <bpmn:documentation>Irreversible. Triggers card reprint workflow. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UnblockCard" name="Remove block from card — verify block reason resolved">
+      <bpmn:documentation>Card management system update. Confirm original block reason cleared. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_OrderReplacementCard" name="Initiate replacement card production and dispatch"/>
+    <bpmn:userTask id="Task_UpdateCardSystem" name="Update card status in all systems — T24, CRM, digital banking">
+      <bpmn:documentation>3 separate system updates. 5-8 min total.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AuditEntry" name="Write audit log — card action, agent ID, timestamp"/>
+    <bpmn:serviceTask id="Task_SendConfirmation" name="Send SMS/email confirmation of card status change">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Confirmed" name="Customer notified"/>
+    <bpmn:endEvent id="End_Complete" name="Card status updated"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_ContactBank"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_ContactBank" targetRef="Task_ReceiveRequest"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_ReceiveRequest" targetRef="Task_VerifyCustomerIdentity"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_VerifyCustomerIdentity" targetRef="Task_FetchCardDetails"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_FetchCardDetails" targetRef="GW_RequestType"/>
+    <bpmn:sequenceFlow id="f6" name="Block" sourceRef="GW_RequestType" targetRef="GW_BlockReason"/>
+    <bpmn:sequenceFlow id="f7" name="Unblock" sourceRef="GW_RequestType" targetRef="Task_UnblockCard"/>
+    <bpmn:sequenceFlow id="f8" name="Temp" sourceRef="GW_BlockReason" targetRef="Task_TempBlock"/>
+    <bpmn:sequenceFlow id="f9" name="Permanent" sourceRef="GW_BlockReason" targetRef="Task_PermanentBlock"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Task_PermanentBlock" targetRef="Task_OrderReplacementCard"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_TempBlock" targetRef="Task_UpdateCardSystem"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_OrderReplacementCard" targetRef="Task_UpdateCardSystem"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_UnblockCard" targetRef="Task_UpdateCardSystem"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_UpdateCardSystem" targetRef="Task_AuditEntry"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_AuditEntry" targetRef="Task_SendConfirmation"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_SendConfirmation" targetRef="End_Confirmed"/>
+    <bpmn:sequenceFlow id="f17" sourceRef="Task_SendConfirmation" targetRef="End_Complete"/>
+  </bpmn:process>
+</bpmn:definitions>

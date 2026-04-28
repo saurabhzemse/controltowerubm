@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Bash(docker-compose --version)",
+      "Bash(/usr/local/bin/docker --version)",
+      "Bash(/Applications/Docker.app/Contents/Resources/bin/docker --version)",
+      "Read(//Applications/**)",
+      "Bash(npm --version)",
+      "Bash(psql --version)",
+      "Bash(brew --version)",
+      "Bash(brew list *)",
+      "Bash(brew install *)",
+      "Bash(python3 -c \"import sys; print\\(sys.version\\)\")",
+      "Bash(pip3 --version)",
+      "Bash(python3 -m pip --version)",
+      "Bash(/opt/homebrew/opt/postgresql@15/bin/psql -U controltower -h localhost controltower -f /Users/saurabhzemse/Desktop/controltower-zeroops-main/db/seed.sql)",
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(npm install *)",
+      "Bash(/opt/homebrew/opt/python@3.11/bin/python3.11 --version)",
+      "Bash(/opt/homebrew/opt/python@3.11/bin/python3.11 -m venv /Users/saurabhzemse/Desktop/controltower-zeroops-main/services/python-analytics/.venv)",
+      "Bash(/Users/saurabhzemse/Desktop/controltower-zeroops-main/services/python-analytics/.venv/bin/pip install *)",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:8080/health)"
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J027" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J027_standing_order_setup_asis" name="Standing Order Setup — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitSORequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Confirmed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_LogRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FetchCustomer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyBeneficiary</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_BeneficiaryValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RejectInvalidBeneficiary</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CheckAccountBalance</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SetupSOInT24</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ScheduleFirstPayment</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditLog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendConfirmation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_SOActive</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests standing order setup"/>
+    <bpmn:userTask id="Task_SubmitSORequest" name="Submit SO details — payee, amount, frequency, start date"/>
+    <bpmn:userTask id="Task_LogRequest" name="Log SO request in CRM — create case">
+      <bpmn:documentation>Manual CRM entry from email/portal queue. 10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_FetchCustomer" name="Retrieve customer account details from T24">
+      <bpmn:documentation>Manual T24 account inquiry. Check account status and available balance. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_VerifyBeneficiary" name="Verify beneficiary account — FAST/SWIFT code check">
+      <bpmn:documentation>Manual beneficiary validation via PayNow/FAST lookup. 5-10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_BeneficiaryValid" name="Beneficiary account valid?"/>
+    <bpmn:userTask id="Task_RejectInvalidBeneficiary" name="Return to customer with rejection reason"/>
+    <bpmn:userTask id="Task_CheckAccountBalance" name="Verify account has sufficient balance for first payment"/>
+    <bpmn:userTask id="Task_SetupSOInT24" name="Configure standing order in T24 payment module">
+      <bpmn:documentation>Manual payment instruction setup in T24. Date, amount, frequency, ref. 15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ScheduleFirstPayment" name="Confirm first execution date and standing order reference"/>
+    <bpmn:userTask id="Task_AuditLog" name="Write audit entry — SO setup, authoriser, amount"/>
+    <bpmn:serviceTask id="Task_SendConfirmation" name="Send SO confirmation to customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Confirmed" name="Customer receives confirmation"/>
+    <bpmn:endEvent id="End_SOActive" name="Standing order active"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitSORequest"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitSORequest" targetRef="Task_LogRequest"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_LogRequest" targetRef="Task_FetchCustomer"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_FetchCustomer" targetRef="Task_VerifyBeneficiary"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_VerifyBeneficiary" targetRef="GW_BeneficiaryValid"/>
+    <bpmn:sequenceFlow id="f6" name="No" sourceRef="GW_BeneficiaryValid" targetRef="Task_RejectInvalidBeneficiary"/>
+    <bpmn:sequenceFlow id="f7" name="Yes" sourceRef="GW_BeneficiaryValid" targetRef="Task_CheckAccountBalance"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_CheckAccountBalance" targetRef="Task_SetupSOInT24"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="Task_SetupSOInT24" targetRef="Task_ScheduleFirstPayment"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Task_ScheduleFirstPayment" targetRef="Task_AuditLog"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_AuditLog" targetRef="Task_SendConfirmation"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_SendConfirmation" targetRef="End_Confirmed"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_SendConfirmation" targetRef="End_SOActive"/>
+  </bpmn:process>
+</bpmn:definitions>

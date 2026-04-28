@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_J019" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J019_term_deposit_open_asis" name="Term Deposit Open — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitApplication</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_FundAccount</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_CustomerDone</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_FetchCustomer360</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_KYCStatusCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_KYCPass</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_TriggerKYCRefresh</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EligibilityCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CalculateTDTerms</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManualApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_OpenTDInT24</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_LinkToCurrentAccount</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateCRM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditWrite</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendConfirmation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_TDOpen</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests term deposit opening"/>
+    <bpmn:userTask id="Task_SubmitApplication" name="Submit TD application — select amount, tenor, currency"/>
+    <bpmn:userTask id="Task_FundAccount" name="Transfer funds to new TD account"/>
+    <bpmn:userTask id="Task_FetchCustomer360" name="Retrieve customer 360 profile — T24 + CRM">
+      <bpmn:documentation>Manual dual-system lookup. 5-8 min. Check existing relationship, risk rating.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_KYCStatusCheck" name="Check KYC status and expiry date in compliance system">
+      <bpmn:documentation>Separate KYC system — not integrated with T24. 5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_KYCPass" name="KYC current and passing?"/>
+    <bpmn:userTask id="Task_TriggerKYCRefresh" name="Trigger KYC refresh workflow — block TD until complete">
+      <bpmn:documentation>Blocking step. Average 3-5 days for KYC refresh completion.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_EligibilityCheck" name="Check product eligibility — segment, relationship, balance">
+      <bpmn:documentation>Manual rules check against product guide. 10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CalculateTDTerms" name="Calculate interest rate, maturity date, rollover options">
+      <bpmn:documentation>Ops uses manual rate table or calls treasury. 10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ManualApproval" name="Manager approves TD for amounts over SGD 500k"/>
+    <bpmn:userTask id="Task_OpenTDInT24" name="Open term deposit account in T24 with agreed terms">
+      <bpmn:documentation>Manual T24 account opening — product code, IBAN, terms configured manually. 15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_LinkToCurrentAccount" name="Link TD to customer's current/settlement account"/>
+    <bpmn:userTask id="Task_UpdateCRM" name="Update CRM with new product relationship"/>
+    <bpmn:userTask id="Task_AuditWrite" name="Write audit trail — TD opened, terms, authoriser"/>
+    <bpmn:serviceTask id="Task_SendConfirmation" name="Send TD confirmation letter with terms to customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_CustomerDone" name="Customer receives TD confirmation"/>
+    <bpmn:endEvent id="End_TDOpen" name="Term deposit active in T24"/>
+
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitApplication"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitApplication" targetRef="Task_FetchCustomer360"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_FetchCustomer360" targetRef="Task_KYCStatusCheck"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_KYCStatusCheck" targetRef="GW_KYCPass"/>
+    <bpmn:sequenceFlow id="f5" name="No" sourceRef="GW_KYCPass" targetRef="Task_TriggerKYCRefresh"/>
+    <bpmn:sequenceFlow id="f6" name="Yes" sourceRef="GW_KYCPass" targetRef="Task_EligibilityCheck"/>
+    <bpmn:sequenceFlow id="f7" sourceRef="Task_TriggerKYCRefresh" targetRef="Task_EligibilityCheck"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_EligibilityCheck" targetRef="Task_CalculateTDTerms"/>
+    <bpmn:sequenceFlow id="f9" sourceRef="Task_CalculateTDTerms" targetRef="Task_ManualApproval"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Task_ManualApproval" targetRef="Task_OpenTDInT24"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_OpenTDInT24" targetRef="Task_LinkToCurrentAccount"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_LinkToCurrentAccount" targetRef="Task_FundAccount"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_FundAccount" targetRef="Task_UpdateCRM"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_UpdateCRM" targetRef="Task_AuditWrite"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_AuditWrite" targetRef="Task_SendConfirmation"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Task_SendConfirmation" targetRef="End_CustomerDone"/>
+    <bpmn:sequenceFlow id="f17" sourceRef="Task_SendConfirmation" targetRef="End_TDOpen"/>
+  </bpmn:process>
+</bpmn:definitions>

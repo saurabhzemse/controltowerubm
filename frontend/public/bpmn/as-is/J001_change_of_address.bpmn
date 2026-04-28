@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_J001" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="J001_change_of_address_asis" name="Change of Address — As-Is" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SubmitRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UploadProof</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_CustomerConfirm</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations Team">
+        <bpmn:flowNodeRef>Task_ReceiveRequest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_VerifyIdentity</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CheckProofAddress</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_DocCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RequestMoreDocs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManualApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateCorebanking</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateCRM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditLog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendConfirmation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Complete</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Customer requests address change"/>
+    <bpmn:userTask id="Task_SubmitRequest" name="Complete address change form">
+      <bpmn:extensionElements><zeebe:formDefinition formKey="address-change-form"/></bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UploadProof" name="Upload proof of new address (utility bill / tenancy)"/>
+    <bpmn:userTask id="Task_ReceiveRequest" name="Receive and log address change request in CRM">
+      <bpmn:documentation>Ops manually checks email/portal, creates case in CRM. Takes 15-20 min per case.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_VerifyIdentity" name="Verify customer identity (T24 lookup)">
+      <bpmn:documentation>Agent manually searches T24 for customer record, checks DOB and ID. Takes 5-10 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_CheckProofAddress" name="Manually review proof of address document">
+      <bpmn:documentation>Physical/digital review of supporting document. Check expiry, name match, issuing authority. 10-15 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_DocCheck" name="Document acceptable?"/>
+    <bpmn:userTask id="Task_RequestMoreDocs" name="Contact customer to request alternative proof">
+      <bpmn:documentation>Ops calls/emails customer. Avg 2 iterations per case.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_ManualApproval" name="Supervisor approval for high-risk changes">
+      <bpmn:documentation>Changes for customers with compliance flags require supervisor sign-off. 25% of cases.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateCorebanking" name="Update address in T24 core banking system">
+      <bpmn:documentation>Manual data entry into T24. Dual-entry verification required. 5-8 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_UpdateCRM" name="Update address in CRM and all linked accounts">
+      <bpmn:documentation>Separate CRM update — not linked to T24. Another 5 min manual step.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_AuditLog" name="Write audit trail entry in compliance log">
+      <bpmn:documentation>Manual entry into spreadsheet-based compliance log. 3-5 min.</bpmn:documentation>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_SendConfirmation" name="Send confirmation letter/email to customer">
+      <bpmn:extensionElements><zeebe:taskDefinition type="notification-dispatch"/></bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_CustomerConfirm" name="Customer receives confirmation"/>
+    <bpmn:endEvent id="End_Complete" name="Address change complete"/>
+
+    <!-- Flows -->
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_SubmitRequest"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_SubmitRequest" targetRef="Task_UploadProof"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_UploadProof" targetRef="Task_ReceiveRequest"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_ReceiveRequest" targetRef="Task_VerifyIdentity"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Task_VerifyIdentity" targetRef="Task_CheckProofAddress"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="Task_CheckProofAddress" targetRef="GW_DocCheck"/>
+    <bpmn:sequenceFlow id="f7" name="No — request more" sourceRef="GW_DocCheck" targetRef="Task_RequestMoreDocs"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="Task_RequestMoreDocs" targetRef="Task_CheckProofAddress"/>
+    <bpmn:sequenceFlow id="f9" name="Yes — proceed" sourceRef="GW_DocCheck" targetRef="Task_ManualApproval"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Task_ManualApproval" targetRef="Task_UpdateCorebanking"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="Task_UpdateCorebanking" targetRef="Task_UpdateCRM"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="Task_UpdateCRM" targetRef="Task_AuditLog"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="Task_AuditLog" targetRef="Task_SendConfirmation"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Task_SendConfirmation" targetRef="End_CustomerConfirm"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_SendConfirmation" targetRef="End_Complete"/>
+  </bpmn:process>
+</bpmn:definitions>

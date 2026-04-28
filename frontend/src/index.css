@@ -1,0 +1,159 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:        #090912;
+  --bg-card:        #10101e;
+  --bg-card2:       #15152a;
+  --bg-header:      #0c0c1a;
+  --bg-input:       #1a1a30;
+  --border:         #252545;
+  --border-light:   #1c1c36;
+
+  --text-primary:   #dde2f0;
+  --text-secondary: #7a84a0;
+  --text-muted:     #454a62;
+  --text-label:     #9ba4bc;
+
+  --accent-teal:    #00d4aa;
+  --accent-blue:    #4c9eff;
+  --accent-purple:  #9a6fff;
+  --accent-orange:  #f97316;
+  --accent-yellow:  #eab308;
+
+  --green:  #22c55e;
+  --red:    #ef4444;
+
+  --chart-bar1:  #3b4f9a;
+  --chart-bar2:  #c4963e;
+  --chart-line1: #00d4aa;
+  --chart-line2: #f97316;
+  --chart-line3: #4c9eff;
+  --chart-line4: #9a6fff;
+
+  /* Elevation / shadows (dark = very subtle, near-invisible) */
+  --shadow-card:  0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-bar:   none;
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.5);
+
+  /* Phase colors for SprintRoadmap (dark mode) */
+  --phase-build-bg:    #1a2040;
+  --phase-scale-bg:    #1e1040;
+  --phase-mvp-bg:      #0d2420;
+  --phase-analysis-bg: #1a1a30;
+
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Light / Warm-neutral enterprise theme ────────────────── */
+[data-theme="light"] {
+  /* Backgrounds — warm white to subtle cream gradient */
+  --bg-base:        #f4f2ef;
+  --bg-card:        #ffffff;
+  --bg-card2:       #f9f7f4;
+  --bg-header:      #ffffff;
+  --bg-input:       #eeebe6;
+  --border:         #ddd8d0;
+  --border-light:   #e9e5df;
+
+  /* Typography — dark ink on light paper */
+  --text-primary:   #16141f;
+  --text-secondary: #5c5674;
+  --text-muted:     #a098b8;
+  --text-label:     #7c7490;
+
+  /* Accents — slightly richer for contrast on white */
+  --accent-teal:    #009d7e;
+  --accent-blue:    #2e7ed8;
+  --accent-purple:  #7c4feb;
+  --accent-orange:  #d95f08;
+  --accent-yellow:  #b58a00;
+
+  --green:  #15803d;
+  --red:    #c82020;
+
+  --chart-bar1:  #4158b8;
+  --chart-bar2:  #a86f20;
+  --chart-line1: #009d7e;
+  --chart-line2: #d95f08;
+  --chart-line3: #2e7ed8;
+  --chart-line4: #7c4feb;
+
+  /* Elevation — real shadows make cards pop on light bg */
+  --shadow-card:  0 1px 3px rgba(16,12,32,0.07), 0 4px 12px rgba(16,12,32,0.06);
+  --shadow-bar:   0 1px 4px rgba(16,12,32,0.08);
+  --shadow-hover: 0 4px 16px rgba(16,12,32,0.12);
+
+  /* Phase colors for SprintRoadmap (light mode — tinted backgrounds) */
+  --phase-build-bg:    rgba(46,126,216,0.12);
+  --phase-scale-bg:    rgba(124,79,235,0.12);
+  --phase-mvp-bg:      rgba(0,157,126,0.12);
+  --phase-analysis-bg: rgba(181,138,0,0.12);
+
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-base);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* Utility */
+.tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+.tag-green  { background: rgba(34,197,94,0.15);  color: var(--green); }
+.tag-red    { background: rgba(239,68,68,0.15);   color: var(--red); }
+.tag-teal   { background: rgba(0,212,170,0.15);   color: var(--accent-teal); }
+.tag-blue   { background: rgba(76,158,255,0.15);  color: var(--accent-blue); }
+.tag-orange { background: rgba(249,115,22,0.15);  color: var(--accent-orange); }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dot-green  { background: var(--green); }
+.dot-orange { background: var(--accent-orange); }
+.dot-teal   { background: var(--accent-teal); }
+.dot-blue   { background: var(--accent-blue); }
+.dot-red    { background: var(--red); }
+.dot-yellow { background: var(--accent-yellow); }
+
+button {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
+}
+button:hover { border-color: var(--accent-teal); color: var(--text-primary); }
+
+select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
+  outline: none;
+}
+
+#root { width: 100%; min-height: 100vh; }
